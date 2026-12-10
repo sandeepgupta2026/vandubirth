@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday vandu💖</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#000}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+button{position:fixed;font:700 1rem Georgia,serif;color:#fff;border:1px solid #ff6b6b;border-radius:50px;cursor:pointer}
+#start{left:50%;top:50%;translate:-50% -50%;white-space:nowrap;font-size:1.4rem;padding:18px 38px;background:#e50914;box-shadow:0 0 35px #ff1f2daa}
+#music{right:12px;bottom:12px;padding:8px 15px;background:#2a0718cc}
+#viewer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000e;padding:20px;z-index:2}
+#viewer img{max-width:100%;max-height:100%;border:6px solid #ffd9ea;border-radius:12px;box-shadow:0 0 45px #ff2e93}
+</style>
+</head>
+<body>
+<canvas></canvas>
+<audio src="bl.mp3" loop preload="auto"></audio>
+<button id="start">🎁 Surprise</button>
+<button id="music" hidden>🎵 Music ON</button>
+<div id="viewer" hidden><img alt="Memory"></div>
+<script>
+const $ = s => document.querySelector(s);
+const canvas = $("canvas"), ctx = canvas.getContext("2d"), audio = $("audio");
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+let W, H;
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * d; canvas.height = H * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+resize();
+addEventListener("resize", resize);
+
+function word(text, color) {
+  const c = document.createElement("canvas"), g = c.getContext("2d"), font = "bold 64px Georgia, serif";
+  g.font = font;
+  c.width = g.measureText(text).width + 80; c.height = 140;
+  g.font = font; g.textBaseline = "middle"; g.shadowColor = "#ff2e93"; g.shadowBlur = 26; g.fillStyle = color;
+  g.fillText(text, 40, 70); g.fillText(text, 40, 70);
+  return { img: c };
+}
+function photo(n) {
+  const item = { img: document.createElement("canvas"), n };
+  function paint(pic) {
+    const pw = pic ? pic.width : 3, ph = pic ? pic.height : 4, r = 400 / Math.max(pw, ph), w = pw * r, h = ph * r;
+    const c = item.img, g = c.getContext("2d");
+    c.width = w + 80; c.height = h + 80;
+    g.shadowColor = "#ff2e93"; g.shadowBlur = 34; g.fillStyle = "#ffd9ea";
+    g.fillRect(32, 32, w + 16, h + 16);
+    g.shadowBlur = 0;
+    if (pic) return g.drawImage(pic, 40, 40, w, h);
+    g.fillStyle = "#8a1650"; g.font = "bold 44px Georgia"; g.textAlign = "center";
+    g.fillText("v" + n + ".jpeg", c.width / 2, c.height / 2);
+  }
+  paint();
+  const pic = new Image();
+  pic.onload = () => { paint(pic); item.loaded = true; };
+  pic.src = "v" + n + ".jpeg";
+  return item;
+}
+
+const photos = Array.from({ length: 9 }, (_, i) => photo(i + 1));
+const words = ["Happy Birthday", "Sister 💗", "Best Friend 🫶", "Cute moti🌸", "Forever 💖", "Keep Smiling ✨", "My Bestie 🎉", "Memories 📸", "So Special 🎀","Masti Ki Dukaan 🎉","Chhoti Don 😈","Drama Queen 👑","Full Package 💎","aye moti🙈","Chocolate 🍫","happy birthday vandu🎂","Birthday Queen 👑"]
+  .flatMap(t => [word(t, "#fff"), word(t, "#ff6db3")]);
+const title = [word("Happy", "#fff"), word("Birthday", "#ff8fc4")];
+
+// 54 points spread evenly over a globe; every third one is a photo
+const N = 54;
+let w = 0;
+const points = Array.from({ length: N }, (_, i) => {
+  const y = 1 - 2 * (i + 0.5) / N, r = Math.sqrt(1 - y * y), a = i * 2.39996;
+  return { x: r * Math.cos(a), y, z: r * Math.sin(a), item: i % 3 ? words[w++ % words.length] : photos[i / 3 % 9] };
+});
+const hearts = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), s: 8 + Math.random() * 12, v: 0.04 + Math.random() * 0.08 }));
+
+let ry = 0, rx = -0.2, vel = 0.3, down = null, last = 0, began = 0, shown = [];
+canvas.onpointerdown = e => {
+  down = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
+  canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove = e => {
+  if (!down) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  ry += dx * 0.008;
+  rx = clamp(rx + dy * 0.006, -1.1, 1.1);
+  vel = clamp(dx * 0.25, -4, 4);
+  down.x = e.clientX; down.y = e.clientY;
+};
+canvas.onpointercancel = () => down = null;
+canvas.onpointerup = e => {
+  const tap = down && Math.hypot(e.clientX - down.sx, e.clientY - down.sy) < 8;
+  down = null;
+  if (!tap) return;
+  const hit = [...shown].reverse().find(p => Math.abs(e.clientX - p.x) < p.w / 2 && Math.abs(e.clientY - p.y) < p.h / 2);
+  if (!hit) return;
+  $("#viewer img").src = "v" + hit.n + ".jpeg";
+  $("#viewer").hidden = false;
+};
+$("#viewer").onclick = () => $("#viewer").hidden = true;
+
+function draw(img, x, y, scale) {
+  const wide = img.width * scale, tall = img.height * scale;
+  ctx.drawImage(img, x - wide / 2, y - tall / 2, wide, tall);
+  return { x, y, w: wide, h: tall };
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  began = began || now;
+  const b = 1 - Math.pow(1 - Math.min((now - began) / 2500, 1), 3);
+  if (!down) { ry += vel * dt; vel += ((vel < 0 ? -0.3 : 0.3) - vel) * dt; }
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#ff4f9a";
+  hearts.forEach(h => {                       // soft heart rain, top to bottom
+    h.y = (h.y + h.v * dt) % 1;
+    ctx.globalAlpha = 0.5;
+    ctx.font = h.s + "px serif";
+    ctx.fillText("♥", h.x * W, h.y * H);
+  });
+
+  const R = Math.min(W * 0.43, H * 0.36), F = R * 2.6, spread = 1 + 1.2 * (1 - b);
+  const list = points.map(p => {
+    const x = p.x * Math.cos(ry) - p.z * Math.sin(ry), z = p.x * Math.sin(ry) + p.z * Math.cos(ry);
+    return { x, y: p.y * Math.cos(rx) - z * Math.sin(rx), z: p.y * Math.sin(rx) + z * Math.cos(rx), item: p.item };
+  });
+  list.push({ z: 0 });                        // the title sits in the middle of the globe
+  list.sort((a, c) => c.z - a.z);
+  shown = [];
+
+  list.forEach(p => {
+    if (!p.item) {
+      ctx.globalAlpha = b;
+      title.forEach((t, i) => draw(t.img, W / 2, H / 2 + (i ? 1 : -1) * R * 0.17, R * 0.3 / 64));
+      return;
+    }
+    const s = F / (F + p.z * R * spread), isPhoto = p.item.n;
+    ctx.globalAlpha = b * clamp(0.62 - p.z * 0.45, 0.2, 1);
+    const box = draw(p.item.img, W / 2 + p.x * R * spread * s, H / 2 + p.y * R * spread * s,
+      s * R * (isPhoto ? 0.55 / 480 : 0.11 / 64));
+    if (isPhoto && p.item.loaded) shown.push({ ...box, n: p.item.n });
+  });
+  requestAnimationFrame(frame);
+}
+
+const button = $("#music");
+const label = () => button.textContent = audio.paused ? "🔇 Music OFF" : "🎵 Music ON";
+audio.onplay = audio.onpause = label;
+const play = () => audio.play().catch(label);
+button.onclick = () => audio.paused ? play() : audio.pause();
+$("#start").onclick = () => {
+  $("#start").hidden = true;
+  button.hidden = false;
+  label();
+  play();
+  requestAnimationFrame(frame);
+};
+</script>
+</body>
+</html>
